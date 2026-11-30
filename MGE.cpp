@@ -1,6 +1,7 @@
 /********************************************************************************************************
 *   Filipe Ihancis Teixeira (filipeihancist@gmail.com)
 *   @brief Código (.cpp) do Monitor/Gestor/Distribuidor de Energia
+*   @warning Arduino-ESP32 Core 3.x
 *   COLTEC-UFMG - Laboratório de Informática, Telecomunicações e Eletrônica (204)
 ********************************************************************************************************/
 
@@ -90,20 +91,25 @@ bool MGE::begin()
     uint32_t debounceTicks = static_cast<uint32_t>((static_cast<uint64_t>(resHz) * PULSE_DEBOUNCE_US) / 1000000ULL);
 
     // configura os 2 canais de captura (borda de descida, pull-up ativo)
+    // configura os 2 canais de captura (borda de descida, pull-up ativo)
     for (auto& ctx : _channels)
     {
         ctx.debounceTicks = debounceTicks;
 
         mcpwm_capture_channel_config_t capChConf = {};
-        capChConf.gpio_num        = ctx.ackPin;
-        capChConf.prescale        = 1;
-        capChConf.flags.neg_edge  = true;       // Conta borda de descida
-        capChConf.flags.pos_edge  = false;      // Ignora borda de subida
-        capChConf.flags.pull_up   = true;       // Estado padrão em pull up (estado high)
-        capChConf.flags.pull_down = false;      // Define pull down desabilitado
+        capChConf.gpio_num       = ctx.ackPin;
+        capChConf.prescale       = 1;
+        capChConf.flags.neg_edge = true;   // Conta borda de descida (1 -> 0)
+        capChConf.flags.pos_edge = false;  // Ignora borda de subida
 
         if (mcpwm_new_capture_channel(_capTimer, &capChConf, &ctx.capHandle) != ESP_OK) {
             Serial.printf("[MGE] ERRO ao criar canal mcpwm para %s\n", ctx.name);
+            return false;
+        }
+
+        // Configura pull-up interno via driver GPIO (nível padrão HIGH)
+        if (gpio_set_pull_mode(ctx.ackPin, GPIO_PULLUP_ONLY) != ESP_OK) {
+            Serial.printf("[MGE] Erro ao configurar pull-up em %s\n", ctx.name);
             return false;
         }
 
@@ -140,9 +146,10 @@ bool IRAM_ATTR MGE::onCaptureCallback( mcpwm_cap_channel_handle_t capChan, const
     {
         uint32_t nowTicks = edata->cap_value;
         // cceita o primeiro pulso imediatamente ou pulsos após janela de debounce 
-        if (ctx->pulseCount == 0 || static_cast<uint32_t>(nowTicks - ctx->lastCapTicks) >= ctx->debounceTicks) {
+        if (ctx->pulseCount == 0 ||
+            static_cast<uint32_t>(nowTicks - ctx->lastCapTicks) >= ctx->debounceTicks) {
             ctx->lastCapTicks = nowTicks;
-            ctx->pulseCount++;              // conta pulso ack
+            ctx->pulseCount = ctx->pulseCount + 1;  // evita aviso -Wvolatile no C++20
         }
     }
     portEXIT_CRITICAL_ISR(&ctx->mux);

@@ -1,6 +1,7 @@
 /********************************************************************************************************
 *   Filipe Ihancis Teixeira (filipeihancist@gmail.com)
 *   @brief Código de implementação simples do Distribuidor com verificação de ACK
+*   @warning Arduino-ESP32 Core 3.x C++20
 *   COLTEC-UFMG - Laboratório de Informática, Telecomunicações e Eletrônica (204)
 ********************************************************************************************************/
 

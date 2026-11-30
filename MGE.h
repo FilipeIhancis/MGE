@@ -1,7 +1,7 @@
 /********************************************************************************************************
 *   Filipe Ihancis Teixeira (filipeihancist@gmail.com)
 *   @brief Header do Monitor/Gestor/Distribuidor de Energia
-*   @warning espressif32 >= 6.x (mcpwm_prelude)
+*   @warning espressif32 >= 6.x (mcpwm_prelude) e Arduino-ESP32 Core 3.x
 *   COLTEC-UFMG - Laboratório de Informática, Telecomunicações e Eletrônica (204)
 ********************************************************************************************************/
 
