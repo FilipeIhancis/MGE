@@ -257,19 +257,14 @@ bool MGE::evaluatePulses(ChannelCtx& ctx, uint32_t nPulses, unsigned long now)
 
 void MGE::update()
 {
-    // LOOP PRINCIPAL DE ATUALIZACAO SEQUENCIAL
-
-    // Se não foi inicializado processo de captura, retorna imediatamente
     if (!_initialized) return;
     unsigned long now = millis();
 
     for (uint8_t i = 0; i < NUM_CHANNELS; ++i)
     {
-        // obtém canal (ctx channel)
         ChannelCtx& ctx = _channels[i];
         Channel ch = static_cast<Channel>(i);
 
-        // avalia se o canal está sendo monitorado (contagem de pulsos)
         if (ctx.state == State::MONITORING_ACK)
         {
             uint32_t nPulses = getPulseCount(ch);
@@ -303,6 +298,13 @@ void MGE::update()
                     Serial.printf("[%s] (%lu pulsos) -> N.D.A\n", ctx.name, (unsigned long)nPulses);
                     deactivateChannel(ch);
                 }
+            }
+        }
+        else if (ctx.state == State::WAIT_SHUTDOWN)
+        {
+            // Aguarda 5 segundos após ACK ou NACK antes de cortar a energia
+            if (now - ctx.stateStartMs >= SHUTDOWN_DELAY_MS) {
+                deactivateChannel(ch);
             }
         }
     }
