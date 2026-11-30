@@ -1,8 +1,8 @@
 /********************************************************************************************************
 *   Filipe Ihancis Teixeira (filipeihancist@gmail.com)
 *   @brief Código de implementação simples do Distribuidor com verificação de ACK
-*   @warning Arduino-ESP32 Core 3.x C++20
-*   COLTEC-UFMG - Laboratório de Informática, Telecomunicações e Eletrônica (204)
+*   @warning Arduino-ESP32 Core 3.x C++20 , geralmente GPIO 2 dá errado (strapping)
+*   COLTEC-UFMG - Laboratório de Informática, Telecomunicações e Eletrônica (204
 ********************************************************************************************************/
 
 
@@ -13,7 +13,7 @@
 // Mapeamento das GPIOs do Distribuidor
 constexpr gpio_num_t PIN_CH1     = GPIO_NUM_4;
 constexpr gpio_num_t PIN_CH2     = GPIO_NUM_16;
-constexpr gpio_num_t PIN_ACK_CH1 = GPIO_NUM_2;
+constexpr gpio_num_t PIN_ACK_CH1 = GPIO_NUM_17;
 constexpr gpio_num_t PIN_ACK_CH2 = GPIO_NUM_18;
 
 // instancia da biblioteca 
@@ -33,10 +33,12 @@ void setup()
         while (true) delay(1000);
     }
 
+    delay(2000);
+
     bootMs = millis();
 
-    // aciona CH1 imediatamente
-    mge.activateChannel(MGE::Channel::CH1);
+    // aciona CH2 imediatamente
+    mge.activateChannel(MGE::Channel::CH2);
 }
 
 
@@ -46,27 +48,6 @@ void loop()
     // o metodo update() é responsavel pelas leituras de ACK e NACK caso os canais estejam ativos
     mge.update();
 
-    /*
-    // aciona CH2 três segundos depois, enquanto CH1 ainda está contando pulsos
-    if (!ch2Triggered && (millis() - bootMs >= 3000)) {
-        ch2Triggered = true;
-        mge.activateChannel(MGE::Channel::CH2);
-    }
-
-    // quando ambos os canais terminarem (IDLE/estado ocioso), entra em deep sleep com pinos travados
-    if (ch2Triggered && !mge.isAnyChannelBusy())
-    {
-        Serial.println("Ciclos finalizados. Entrando em Deep Sleep por 30s...");
-        Serial.flush();
-
-        // false = garante ambos os canais desligados e travados em nível seguro
-        mge.deepSleep(false);
-
-        // deep sleep por 30 segundos
-        esp_sleep_enable_timer_wakeup(30ULL * 1000000ULL);
-        esp_deep_sleep_start();
-    }
-    */
     if (!mge.isAnyChannelBusy())
     {
         Serial.println("Ciclos finalizados. Entrando em Deep Sleep por 30s...");

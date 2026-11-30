@@ -12,13 +12,14 @@
 #include "driver/mcpwm_prelude.h"
 #include "esp_sleep.h"
 
-#define TIMEOUT_COUNTER_ACK     60000UL     // Timeout de ~1 minuto para contagem de pulsos (ms)
-#define SHUTDOWN_DELAY_MS       5000UL      // Atraso de 5s para desligar após validar ACK/NACK (ms)
-#define PULSE_IDLE_WINDOW_MS    500UL       // Tempo sem novos pulsos para considerar rajada encerrada (ms)
-#define PULSE_DEBOUNCE_US       2000UL      // Filtro debounce para captura de pulsos (us)
-#define LORA_ACK                3           // Quantidade de pulsos para ACK válido (ajuste conforme seu protocolo)
-#define LORA_NACK               5           // Quantidade de pulsos para NACK (ajuste conforme seu protocolo)
-#define NUM_CHANNELS            2           // Numero de canais (atualmente sao apenas 2 para bib)
+#define TIMEOUT_COUNTER_ACK     60000UL     // Timeout de ~1 minuto (ms)
+#define SHUTDOWN_DELAY_MS       5000UL      // Atraso de 5s após validar ACK/NACK (ms)
+#define PULSE_IDLE_WINDOW_MS    900UL       // 3x o período de 300 ms (evita cortar NACK no meio)
+#define MIN_PULSE_LOW_US        80000UL     // Largura mínima em LOW p/ validar pulso (80 ms p/ pulso de 150 ms)
+#define PULSE_DEBOUNCE_US       100000UL    // Espaçamento mínimo entre dois pulsos válidos (100 ms)
+#define LORA_ACK                3           // Qtd de pulsos p ACK
+#define LORA_NACK               5           // Qtd de pulsos NACK
+#define NUM_CHANNELS            2           // Numero de canais
 
 
 class MGE
@@ -93,9 +94,14 @@ private:
         // variaveis para contagem dos pulsos e flags
         volatile uint32_t pulseCount = 0;
         volatile uint32_t lastCapTicks = 0;
+        volatile uint32_t fallCapTicks = 0;
+        volatile bool inLowPulse = false;
         volatile bool countingActive = false;
 
         uint32_t debounceTicks = 0;
+        uint32_t minPulseLowTicks = 0;
+        int lastPrintedLevel = -1;
+        bool idleLogged = false;
         portMUX_TYPE mux = portMUX_INITIALIZER_UNLOCKED;
     };
 
