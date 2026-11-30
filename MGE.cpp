@@ -203,6 +203,8 @@ void MGE::activateChannel(Channel ch)
     startCapture(ctx);
     writeOutput(ctx, true);
 
+    Serial.printf("[%s] Canal ATIVADO. Nivel inicial de ACK (GPIO %d): %d\n", ctx.name, (int)ctx.ackPin, gpio_get_level(ctx.ackPin));
+
     ctx.state        = State::MONITORING_ACK;
     ctx.stateStartMs = millis();
 
@@ -267,6 +269,7 @@ void MGE::update()
             if (nPulses != ctx.lastSeenPulses) {
                 ctx.lastSeenPulses = nPulses;
                 ctx.lastPulseMs    = now;
+                Serial.printf("[%s] Pulso recebido! Contagem parcial: %lu\n", ctx.name, (unsigned long)nPulses);
             }
             // avalia assim que a rajada de pulsos estabilizar (evita falso positivo)
             if (nPulses > 0 && (now - ctx.lastPulseMs >= PULSE_IDLE_WINDOW_MS)) {
